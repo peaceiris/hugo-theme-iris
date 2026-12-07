@@ -3,8 +3,6 @@ name: Label Commenter
 on:
   issues:
     types: [labeled, unlabeled]
-  pull_request_target:
-    types: [labeled, unlabeled]
 
 jobs:
   comment:
@@ -13,7 +11,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: peaceiris/actions-label-commenter@f0dbbef043eb1b150b566db36b0bdc8b7f505579 # v1
