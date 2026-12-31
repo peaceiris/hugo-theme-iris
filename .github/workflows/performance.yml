@@ -1,0 +1,96 @@
+name: Performance benchmark
+
+on:
+  pull_request:
+    paths:
+      - 'assets/**'
+      - 'layouts/**'
+      - 'exampleSite/**'
+      - 'deps/**'
+      - 'scripts/performance/**'
+      - '.github/workflows/performance.yml'
+      - '.nvmrc'
+      - 'go.mod'
+      - 'hugo.yaml'
+      - 'Makefile'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  benchmark:
+    name: Benchmark (${{ matrix.device }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        device: [mobile, desktop]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Read Hugo version
+        id: hugo
+        run: echo "version=$(make get-hugo-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
+        with:
+          hugo-version: ${{ steps.hugo.outputs.version }}
+          dart-sass-version: '1.108.2'
+
+      - name: Install locked dependencies and validate the report schema
+        run: |
+          make npm-ci
+          npm ci --prefix scripts/performance --ignore-scripts
+          npm test --prefix scripts/performance
+
+      - name: Install pinned Chrome
+        run: npm run --prefix scripts/performance install-browser
+
+      - name: Measure three cold and repeat visits per page
+        timeout-minutes: 12
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          npm run --prefix scripts/performance benchmark -- \
+            --device "$DEVICE" --no-sandbox --output "$RUNNER_TEMP/iris-performance"
+
+      - name: Publish summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ -f "$RUNNER_TEMP/iris-performance/summary.md" ]]; then
+            cat "$RUNNER_TEMP/iris-performance/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: iris-performance-${{ matrix.device }}
+          path: ${{ runner.temp }}/iris-performance
+          retention-days: 14
+          if-no-files-found: warn
