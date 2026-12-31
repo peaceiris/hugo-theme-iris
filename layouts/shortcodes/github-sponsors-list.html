@@ -7,13 +7,20 @@
   {{ if .sponsor }}
     {{ $sponsorID := .sponsor.login }}
     {{ $sponsorURL := delimit (slice "https://github.com/" $sponsorID) "" | safeURL }}
+    {{ $avatar1x := .sponsor.avatar1x }}
+    {{ $avatar2x := .sponsor.avatar2x }}
     <div class="column is-3-mobile is-2-tablet">
       <figure class="image is-64x64">
         <a href="{{ $sponsorURL }}" rel="noopener noreferrer" target="_blank" class="normal-link">
           <img
             class="is-rounded"
             alt="{{ $sponsorID }} | GitHub"
-            src="{{ $sponsorURL }}.png"
+            src="{{ $avatar1x | default (printf "%s.png" $sponsorURL) }}"
+            {{ if and $avatar1x $avatar2x -}}
+              srcset="{{ $avatar1x }} 1x, {{ $avatar2x }} 2x"
+            {{- end }}
+            width="64"
+            height="64"
             decoding="async"
             loading="lazy"
           />

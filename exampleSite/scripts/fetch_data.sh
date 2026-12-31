@@ -11,6 +11,8 @@ query($owner: String!) {
       nodes {
         sponsor {
           login
+          avatar1x: avatarUrl(size: 64)
+          avatar2x: avatarUrl(size: 128)
         }
       }
     }
