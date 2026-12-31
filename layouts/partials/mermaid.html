@@ -1,17 +1,22 @@
 {{ $js := resources.Get "mermaid/dist/mermaid.min.js" }}
 {{ $secureJS := $js | resources.Fingerprint "sha512" }}
-<script src="{{ $secureJS.Permalink }}" integrity="{{ $secureJS.Data.Integrity }}"></script>
+<script defer src="{{ $secureJS.Permalink }}" integrity="{{ $secureJS.Data.Integrity }}"></script>
 <script>
-  const mermaidConfig = {
-    startOnLoad: true,
-    flowchart: {
-      useMaxWidth: true,
-      htmlLabels: true,
-      curve: "cardinal",
-    },
-    theme: "neutral",
-    securityLevel: "strict",
-  };
+  // Configure Mermaid after deferred scripts run and before it renders on window load.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof window.mermaid?.initialize !== "function") {
+      return;
+    }
 
-  mermaid.initialize(mermaidConfig);
+    window.mermaid.initialize({
+      startOnLoad: true,
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: true,
+        curve: "cardinal",
+      },
+      theme: "neutral",
+      securityLevel: "strict",
+    });
+  });
 </script>
