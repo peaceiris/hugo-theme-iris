@@ -60,7 +60,8 @@ test('Hugo renders responsive WebP, native-format fallbacks and intrinsic dimens
   writeFileSync(join(site, 'layouts/_default/single.html'),
     '{{ partial "eyecatch" (dict "page" . "layout" "article" "priority" true) }}{{ .Content }}');
   writeFileSync(join(site, 'layouts/_default/list.html'),
-    '{{ range .Pages }}<a href="{{ .RelPermalink }}">{{ partial "eyecatch" (dict "page" . "layout" "card") }}</a>{{ end }}');
+    '{{ range .Pages }}<a href="{{ .RelPermalink }}">{{ partial "eyecatch" (dict "page" . "layout" "card") }}</a>'
+    + '{{ partial "eyecatch" (dict "page" . "layout" "recommendation") }}{{ end }}');
   writeFileSync(join(site, 'content/_index.md'),
     `---\ntitle: Home\n---\n{{< circle src="${screenshot}" alt="Homepage logo" priority="high" >}}\n`);
   writeFileSync(join(site, 'content/posts/local.md'), `---
@@ -168,10 +169,13 @@ eyecatch: "${externalImage}"
   checkPicture(homePicture, [1500, 1000], [180, 360, 540], '180px', { priority: true });
 
   const list = output('posts');
-  const card = list.match(/<picture>([\s\S]*?)<\/picture>/)[1];
+  const [card, recommendation] = [...list.matchAll(/<picture>([\s\S]*?)<\/picture>/g)].map(([, picture]) => picture);
+  const cardWidths = [240, 320, 360, 480, 640, 800, 960, 1200, 1440, 1500];
   assert.match(list, /<a href="\/blog\/posts\/local\/">\s*<figure/);
-  checkPicture(card, [1500, 1000], [240, 320, 360, 480, 640, 800, 960, 1200, 1440, 1500],
+  checkPicture(card, [1500, 1000], cardWidths,
     'auto, (min-width: 769px) min(1344px, calc(33.3333vw - 1rem)), 100vw');
+  checkPicture(recommendation, [1500, 1000], cardWidths,
+    'auto, (min-width: 769px) min(1344px, calc(33.3333vw - 2.5rem)), calc(100vw - 3rem)');
 
   const bundle = output('bundle');
   const bundlePicture = bundle.match(/<picture>([\s\S]*?)<\/picture>/)[1];

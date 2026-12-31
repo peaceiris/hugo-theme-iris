@@ -42,9 +42,13 @@
     {{- $fallbackWidth := 960 -}}
     {{/* Bulma's 8/12 outer column starts at 769px. Sections add 3rem of padding. */}}
     {{- $sizes = "(min-width: 769px) min(1344px, calc(66.6667vw - 3.5rem)), calc(100vw - 3rem)" -}}
-    {{- if eq $.layout "card" -}}
+    {{- if in (slice "card" "recommendation") $.layout -}}
       {{/* Cards stack on mobile and use half the outer column on tablet and up. */}}
       {{- $sizes = "(min-width: 769px) min(1344px, calc(33.3333vw - 1rem)), 100vw" -}}
+      {{- if eq $.layout "recommendation" -}}
+        {{/* Recommended cards sit inside a padded section. */}}
+        {{- $sizes = "(min-width: 769px) min(1344px, calc(33.3333vw - 2.5rem)), calc(100vw - 3rem)" -}}
+      {{- end -}}
       {{- $widths = slice 240 320 360 480 640 800 960 1200 1440 1920 -}}
       {{- $fallbackWidth = 640 -}}
     {{- else if eq $.layout "circle" -}}
