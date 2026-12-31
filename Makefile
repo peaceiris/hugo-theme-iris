@@ -53,7 +53,7 @@ dev:
 	hugo server --renderStaticToDisk --navigateToChanged --buildDrafts -O
 
 .PHONY: test
-test: test-repo test-fetch-images test-responsive-images
+test: test-repo test-fetch-images test-responsive-images test-stylesheets
 	cd ./exampleSite && \
 	hugo --renderToMemory --printPathWarnings --logLevel debug \
 		--templateMetrics --templateMetricsHints
@@ -70,8 +70,12 @@ test-fetch-images:
 test-responsive-images:
 	node --test tests/responsive-images.test.mjs
 
+.PHONY: test-stylesheets
+test-stylesheets:
+	node --test tests/stylesheets.test.mjs
+
 .PHONY: build-staging
-build-staging: test-repo test-fetch-images test-responsive-images
+build-staging: test-repo test-fetch-images test-responsive-images test-stylesheets
 	cd ./exampleSite && \
 	hugo --cleanDestinationDir \
 		--environment "staging" \
