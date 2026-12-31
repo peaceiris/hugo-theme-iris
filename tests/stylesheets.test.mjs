@@ -9,6 +9,24 @@ import { test } from 'node:test';
 const baseURL = new URL('https://example.org/iris/');
 const exampleSite = new URL('../exampleSite/', import.meta.url);
 
+function stylesheetLinks(head) {
+  const links = [...head.matchAll(/<link\s+((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi)];
+  return links.map(([, source]) => {
+    const attributes = [...source.matchAll(/([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s]+)))?/g)];
+    return Object.fromEntries(attributes.map(([, name, doubleQuoted, singleQuoted, unquoted]) =>
+      [name.toLowerCase(), doubleQuoted ?? singleQuoted ?? unquoted ?? '']));
+  }).filter(({ rel }) => rel?.toLowerCase().split(/\s+/).includes('stylesheet'));
+}
+
+test('stylesheet link extraction includes links missing integrity and crossorigin', () => {
+  const head = `
+    <link rel=stylesheet href=/iris.css integrity=sha384-example crossorigin=anonymous>
+    <link rel="stylesheet" href="/theme.css">
+    <link rel=icon href=/favicon.ico>
+  `;
+  assert.deepEqual(stylesheetLinks(head).map(({ href }) => href), ['/iris.css', '/theme.css']);
+});
+
 test('example site shares fingerprinted stylesheets and publishes Reveal font dependencies under the base path', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'iris-stylesheets-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -25,32 +43,33 @@ test('example site shares fingerprinted stylesheets and publishes Reveal font de
     return readFileSync(join(output, url.pathname.slice(baseURL.pathname.length)));
   }
 
-  function stylesheetsOn(page) {
+  function stylesheetsOn(page, expectedCount) {
     const html = readFileSync(join(output, page, 'index.html'), 'utf8');
     const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
     assert.doesNotMatch(head, /<style\b/);
-    return [...head.matchAll(/<link rel="?stylesheet"? href="?([^" >]+)"? integrity="?(sha384-[^" >]+)"? crossorigin="?anonymous"?>/g)]
-      .map(([, href, integrity]) => {
-        const url = new URL(href, new URL(page, baseURL));
-        const content = readPublished(url);
-        const hash = createHash('sha384').update(content).digest();
-        assert.ok(url.pathname.endsWith(`.${hash.toString('hex')}.css`), url.href);
-        assert.equal(integrity, `sha384-${hash.toString('base64')}`, url.href);
-        return { href: url.href, css: content.toString() };
-      });
+    const links = stylesheetLinks(head);
+    assert.equal(links.length, expectedCount, page || '/');
+    return links.map(({ href, integrity, crossorigin }) => {
+      assert.ok(href, page || '/');
+      const url = new URL(href, new URL(page, baseURL));
+      assert.equal(crossorigin, 'anonymous', url.href);
+      const content = readPublished(url);
+      const hash = createHash('sha384').update(content).digest();
+      assert.ok(url.pathname.endsWith(`.${hash.toString('hex')}.css`), url.href);
+      assert.equal(integrity, `sha384-${hash.toString('base64')}`, url.href);
+      return { href: url.href, css: content.toString() };
+    });
   }
 
-  const home = stylesheetsOn('');
-  assert.equal(home.length, 1);
+  const home = stylesheetsOn('', 1);
   assert.match(home[0].href, /\/theme\/css\/iris\./);
   assert.match(home[0].css, /\.navbar-burger\b[\s\S]*\.chroma\b/);
   assert.doesNotMatch(home[0].css, /\.reveal\b/);
   for (const page of ['posts/', 'posts/markdown-syntax/', 'posts/mermaid/', 'posts/math/', 'ja/']) {
-    assert.deepEqual(stylesheetsOn(page).map(({ href }) => href), [home[0].href], page);
+    assert.deepEqual(stylesheetsOn(page, 1).map(({ href }) => href), [home[0].href], page);
   }
 
-  const slides = stylesheetsOn('posts/revealjs/');
-  assert.equal(slides.length, 2);
+  const slides = stylesheetsOn('posts/revealjs/', 2);
   assert.match(slides[0].href, /\/reveal\.js\/dist\/reveal\.min\./);
   assert.match(slides[1].href, /\/reveal\.js\/dist\/theme\/white\.min\./);
   assert.ok(slides.every(({ css }) => !/\.navbar-burger\b|\.chroma\b/.test(css)));
