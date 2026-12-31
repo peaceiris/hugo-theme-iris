@@ -1,7 +1,7 @@
 {{ define "main" }}
   {{ if $.Params.eyecatch }}
     <section class="section">
-      {{ partial "eyecatch" . }}
+      {{ partial "eyecatch" (dict "page" . "layout" "article" "priority" true) }}
     </section>
   {{ end }}
 

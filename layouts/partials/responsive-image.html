@@ -1,0 +1,101 @@
+{{- $src := .src -}}
+{{- $suffix := "" -}}
+{{- $image := false -}}
+{{- with try (urls.Parse $src) -}}
+  {{- with .Value -}}
+    {{- $path := strings.TrimPrefix "./" .Path -}}
+    {{- $cachedPath := printf "images/%s%s" (sha256 $src) (path.Ext $path) -}}
+    {{- with resources.Get $cachedPath -}}
+      {{- $image = . -}}
+    {{- else -}}
+      {{- if and $path (not (or .Scheme .Host)) -}}
+        {{- $image = resources.Get (strings.TrimPrefix "/" $path) -}}
+        {{- if and (not $image) (not (hasPrefix $path "/")) -}}
+          {{- $image = $.page.Resources.Get $path -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with .RawQuery -}}
+      {{- $suffix = printf "?%s" . -}}
+    {{- end -}}
+    {{- with .EscapedFragment -}}
+      {{- $suffix = printf "%s#%s" $suffix . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $width := 0 -}}
+{{- $height := 0 -}}
+{{- $srcset := slice -}}
+{{- $webp := slice -}}
+{{- $sizes := "" -}}
+{{- $priority := false -}}
+{{- with $image -}}
+  {{- $format := .MediaType.SubType -}}
+  {{- if in (slice "jpeg" "png" "webp" "gif") $format -}}
+    {{- $width = .Width -}}
+    {{- $height = .Height -}}
+  {{- end -}}
+  {{- if in (slice "jpeg" "png" "webp") $format -}}
+    {{- $priority = $.priority -}}
+    {{- $widths := slice 320 360 480 640 768 960 1200 1440 1920 2400 2688 -}}
+    {{- $fallbackWidth := 960 -}}
+    {{/* Bulma's 8/12 outer column starts at 769px. Sections add 3rem of padding. */}}
+    {{- $sizes = "(min-width: 769px) min(1344px, calc(66.6667vw - 3.5rem)), calc(100vw - 3rem)" -}}
+    {{- if eq $.layout "card" -}}
+      {{/* Cards stack on mobile and use half the outer column on tablet and up. */}}
+      {{- $sizes = "(min-width: 769px) min(1344px, calc(33.3333vw - 1rem)), 100vw" -}}
+      {{- $widths = slice 240 320 360 480 640 800 960 1200 1440 1920 -}}
+      {{- $fallbackWidth = 640 -}}
+    {{- else if eq $.layout "circle" -}}
+      {{- $sizes = "180px" -}}
+      {{- $widths = slice 180 360 540 -}}
+      {{- $fallbackWidth = 180 -}}
+    {{- end -}}
+    {{- if and (not $priority) (ne $.layout "circle") -}}
+      {{- $sizes = printf "auto, %s" $sizes -}}
+    {{- end -}}
+
+    {{- range $widths -}}
+      {{- $candidateWidth := int (math.Min . $width) -}}
+      {{- $fallback := $image -}}
+      {{- if lt $candidateWidth $width -}}
+        {{- $fallback = $image.Resize (printf "%dx" $candidateWidth) -}}
+      {{- end -}}
+      {{- $srcset = $srcset | append (printf "%s%s %dw" $fallback.RelPermalink $suffix $fallback.Width) -}}
+      {{- if ne $format "webp" -}}
+        {{- $variant := $image.Resize (printf "%dx webp" $candidateWidth) -}}
+        {{- $webp = $webp | append (printf "%s%s %dw" $variant.RelPermalink $suffix $variant.Width) -}}
+      {{- end -}}
+      {{- if eq $candidateWidth (int (math.Min $fallbackWidth $width)) -}}
+        {{- $src = printf "%s%s" $fallback.RelPermalink $suffix -}}
+      {{- end -}}
+      {{- if eq $candidateWidth $width -}}
+        {{- break -}}
+      {{- end -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $src = printf "%s%s" .RelPermalink $suffix -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if hasPrefix (lower $src) "data:image/" -}}
+  {{- $src = $src | safeURL -}}
+{{- end -}}
+
+{{- with $webp }}
+<picture>
+  <source type="image/webp" srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}">
+{{- end }}
+  <img
+    {{- with .class }} class="{{ . }}"{{ end }}
+    src="{{ $src }}"
+    {{- with $srcset }} srcset="{{ delimit . ", " }}" sizes="{{ $sizes }}"{{ end }}
+    alt="{{ .alt }}"
+    {{- if $width }} width="{{ $width }}" height="{{ $height }}"{{ end }}
+    decoding="async"
+    {{- if $priority }} loading="eager" fetchpriority="high"{{ else }} loading="lazy"{{ end }}
+  />
+{{- with $webp }}
+</picture>
+{{- end }}
