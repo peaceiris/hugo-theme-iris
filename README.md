@@ -222,6 +222,8 @@ If your logo image is located at `assets/images/logo.jpg`.
 {{< circle src="images/logo.jpg" alt="hugo-theme-iris logo" >}}
 ```
 
+If a local circle image is the homepage's LCP image, add `priority="high"` to that shortcode to load it eagerly at high priority.
+
 <img width="500px" src="https://raw.githubusercontent.com/peaceiris/hugo-theme-iris/main/exampleSite/assets/images/shortcode_circle.jpg" alt="Shortcode mermaid">
 
 ### button

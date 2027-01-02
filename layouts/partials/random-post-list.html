@@ -4,7 +4,7 @@
       <a href="{{ .RelPermalink }}" rel="nofollow">
 
         <div class="card">
-          {{ partial "eyecatch" . }}
+          {{ partial "eyecatch" (dict "page" . "layout" "recommendation") }}
 
           <header class="card-header">
             <p class="card-header-title">

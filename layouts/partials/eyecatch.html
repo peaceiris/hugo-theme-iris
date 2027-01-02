@@ -1,55 +1,5 @@
-{{ with $.Params.eyecatch }}
-
-  {{ $imageSrc := $.Params.eyecatch }}
-  {{ $hashedDestination := sha256 $imageSrc }}
-  {{ $extension := path.Ext $imageSrc }}
-  {{ $localPath := delimit (slice "images/" $hashedDestination $extension) "" }}
-  {{ $assetPath := delimit (slice "assets/" $localPath) "" }}
-  {{ $imagePath := $imageSrc }}
-  {{ if (fileExists $assetPath) }}
-  {{ $imagePath = $localPath }}
-  {{ end }}
-
-  {{ with try (resources.Get $imagePath) }}
-    {{ with .Err }}
-      {{ warnf "%s" . }}
-    {{ else with .Value }}
-      {{ $image := . }}
-
-      {{ $smallJPG := $image.Resize "480x jpg" }}
-      {{ $mediumJPG := $image.Resize "768x jpg" }}
-      {{ $largeJPG := $image.Resize "1024x jpg" }}
-
-      {{ $smallWebP := $image.Resize "480x webp" }}
-      {{ $mediumWebP := $image.Resize "768x webp" }}
-      {{ $largeWebP := $image.Resize "1024x webp" }}
-
-      <figure class="image container">
-        <picture>
-          <source type="image/webp" media="(max-width: 480px)" srcset="{{ $smallWebP.RelPermalink }} 480w">
-          <source type="image/webp" media="(max-width: 768px)" srcset="{{ $mediumWebP.RelPermalink }} 768w">
-          <source type="image/webp" srcset="{{ $largeWebP.RelPermalink }} 1024w">
-
-          <source type="image/jpeg" media="(max-width: 480px)" srcset="{{ $smallJPG.RelPermalink }} 480w">
-          <source type="image/jpeg" media="(max-width: 768px)" srcset="{{ $mediumJPG.RelPermalink }} 768w">
-          <source type="image/jpeg" media="(max-width: 1024px)" srcset="{{ $largeJPG.RelPermalink }} 1024w">
-          <img
-            src="{{ $largeJPG.RelPermalink }}"
-            alt="{{ $.Params.Description }}"
-            decoding="async"
-            loading="lazy"
-          />
-        </picture>
-      </figure>
-    {{ else }}
-      <figure class="image container">
-        <img
-          src="{{ $imagePath }}"
-          alt="{{ $.Params.Description }}"
-          decoding="async"
-          loading="lazy"
-        />
-      </figure>
-    {{ end }}
-  {{ end }}
+{{ with .page.Params.eyecatch }}
+  <figure class="image container">
+    {{ partial "responsive-image" (dict "src" . "page" $.page "alt" $.page.Params.Description "layout" $.layout "priority" $.priority) }}
+  </figure>
 {{ end }}

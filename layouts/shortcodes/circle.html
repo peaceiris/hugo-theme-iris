@@ -1,61 +1,6 @@
-{{ $src := .Get "src" }}
-{{ $alt := .Get "alt" }}
-
-{{ $imageSrc := $src }}
-{{ $hashedDestination := sha256 $imageSrc }}
-{{ $extension := path.Ext $imageSrc }}
-{{ $localPath := delimit (slice "images/" $hashedDestination $extension) "" }}
-{{ $assetPath := delimit (slice "assets/" $localPath) "" }}
-{{ $imagePath := $imageSrc }}
-{{ if (fileExists $assetPath) }}
-  {{ $imagePath = $localPath }}
-{{ end }}
-
-{{ with try (resources.Get $imagePath) }}
-  {{ with .Err }}
-    {{ warnf "%s" . }}
-  {{ else with .Value }}
-    {{ $image := . }}
-
-    {{ $smallJPG := $image.Resize "480x jpg" }}
-    {{ $mediumJPG := $image.Resize "768x jpg" }}
-    {{ $largeJPG := $image.Resize "1024x jpg" }}
-
-    {{ $smallWebP := $image.Resize "480x webp" }}
-    {{ $mediumWebP := $image.Resize "768x webp" }}
-    {{ $largeWebP := $image.Resize "1024x webp" }}
-
-    <br>
-    <figure class="image is-180x180 container">
-      <picture>
-        <source type="image/webp" media="(max-width: 480px)" srcset="{{ $smallWebP.RelPermalink }} 480w">
-        <source type="image/webp" media="(max-width: 768px)" srcset="{{ $mediumWebP.RelPermalink }} 768w">
-        <source type="image/webp" srcset="{{ $largeWebP.RelPermalink }} 1024w">
-
-        <source type="image/jpeg" media="(max-width: 480px)" srcset="{{ $smallJPG.RelPermalink }} 480w">
-        <source type="image/jpeg" media="(max-width: 768px)" srcset="{{ $mediumJPG.RelPermalink }} 768w">
-        <source type="image/jpeg" media="(max-width: 1024px)" srcset="{{ $largeJPG.RelPermalink }} 1024w">
-        <img
-          class="is-rounded"
-          src="{{ $largeJPG.RelPermalink }}"
-          alt="{{ $alt | safeHTMLAttr }}"
-          decoding="async"
-          loading="lazy"
-        />
-      </picture>
-    </figure>
-    <br>
-  {{ else }}
-    <br>
-      <figure class="image is-180x180 container">
-        <img
-          class="is-rounded"
-          src="{{ $imagePath }}"
-          alt="{{ $alt | safeHTMLAttr }}"
-          decoding="async"
-          loading="lazy"
-        />
-      </figure>
-    <br>
-  {{ end }}
-{{ end }}
+{{ $priority := and .Page.IsHome (eq (.Get "priority") "high") }}
+<br>
+<figure class="image is-180x180 container">
+  {{ partial "responsive-image" (dict "src" (.Get "src") "page" .Page "alt" (.Get "alt") "class" "is-rounded" "layout" "circle" "priority" $priority) }}
+</figure>
+<br>

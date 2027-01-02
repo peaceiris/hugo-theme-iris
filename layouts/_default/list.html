@@ -17,7 +17,7 @@
       <div class="column is-half">
         <a href="{{ .Permalink }}" class="normal-link">
           <div class="card">
-            {{ partial "eyecatch" . }}
+            {{ partial "eyecatch" (dict "page" . "layout" "card") }}
             <div class="card-content">
               {{ $title := "" }}
               {{ with .Title }}
