@@ -2,24 +2,24 @@
   {{ partial "head/general" . }}
   {{ partial "head/json-ld" . }}
 
+  {{ $stylesheets := slice }}
   {{ if $.Params.slide }}
-  <style>
-    {{ $cssMain := resources.Get "reveal.js/dist/reveal.css" | toCSS | minify }}
-    {{ $cssMain.Content | safeCSS }}
-    {{ $cssTheme := resources.Get "reveal.js/dist/theme/white.css" | toCSS | minify }}
-    {{ $cssTheme.Content | safeCSS }}
-  </style>
+    {{/* Keep the white theme's relative font import at the start of its own stylesheet. */}}
+    {{ range resources.Match "reveal.js/dist/theme/fonts/source-sans-pro/*" }}
+      {{ .Publish }}
+    {{ end }}
+    {{ $revealCSS := resources.Get "reveal.js/dist/reveal.css" | toCSS | minify }}
+    {{ $whiteCSS := resources.Get "reveal.js/dist/theme/white.css" | toCSS | minify }}
+    {{ $stylesheets = slice $revealCSS $whiteCSS }}
   {{ else }}
-  <style>
     {{ $bulmaOps := (dict "includePaths" (slice "node_modules")) }}
     {{ $bulmaCSS := resources.Get "theme/scss/bulma.scss" | toCSS $bulmaOps | minify }}
-    {{ $bulmaCSS.Content | safeCSS }}
-
     {{ $syntaxCSS := resources.Get "theme/css/syntax.css" | toCSS | minify }}
-    {{ $syntaxCSS.Content | safeCSS }}
-
     {{ $themeCSS := resources.Get "theme/scss/style.scss" | toCSS | minify }}
-    {{ $themeCSS.Content | safeCSS }}
-  </style>
+    {{ $stylesheets = slice (resources.Concat "theme/css/iris.css" (slice $bulmaCSS $syntaxCSS $themeCSS)) }}
+  {{ end }}
+  {{ range $stylesheets }}
+    {{ $stylesheet := . | resources.Fingerprint "sha384" }}
+    <link rel="stylesheet" href="{{ $stylesheet.RelPermalink }}" integrity="{{ $stylesheet.Data.Integrity }}" crossorigin="anonymous">
   {{ end }}
 </head>
