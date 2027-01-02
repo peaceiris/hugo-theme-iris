@@ -1,0 +1,15 @@
+{
+  "name": "iris-performance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install-browser": "node browser.mjs",
+    "benchmark": "node benchmark.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@puppeteer/browsers": "3.3.3",
+    "lighthouse": "13.9.1",
+    "puppeteer-core": "26.3.0"
+  }
+}
